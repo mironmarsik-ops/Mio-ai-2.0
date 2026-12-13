@@ -1,0 +1,20 @@
+{
+  "name": "mio-ai-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MIO.AI Companion — Android-приложение (Capacitor) с чатом на облачном ИИ",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync android",
+    "patch": "node scripts/patch-android.mjs",
+    "test:server": "cd server && python -m unittest discover -s tests -v"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

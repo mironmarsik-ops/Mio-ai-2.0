@@ -1,0 +1,19 @@
+# Blueprint для Render. API-ключи сюда НЕ записываются — их добавляют вручную в Environment сервиса.
+services:
+  - type: web
+    name: mio-ai-server
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    # ОДИН воркер: лимиты частоты хранятся в памяти процесса. Параллельность даёт --threads.
+    startCommand: gunicorn server:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 130 --access-logfile -
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: AI_PROVIDER      # Render спросит значение при создании: gemini, openai или claude
+        sync: false
+      - key: ACCESS_CODE      # код доступа: Render сгенерирует случайный; скопируй его в настройки приложения
+        generateValue: true

@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#100d1c">
+<meta name="color-scheme" content="dark">
+<title>MIO — кошачий ИИ</title>
+<style>
+:root{--bg:#100d1c;--panel:#19142a;--panel2:#211a35;--line:rgba(222,198,255,.13);--text:#f7f1ff;--muted:#a99bbf;--purple:#b992ff;--pink:#ff9bd1;--cyan:#83e7ed;--green:#94f3c1;--amber:#ffd27a;--red:#ff8b9e;--shadow:0 24px 80px rgba(0,0,0,.35);
+  --sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--sal:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--sar:var(--safe-area-inset-right,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg)}
+body{color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(ellipse at 12% 8%,rgba(111,65,167,.22),transparent 35%),radial-gradient(ellipse at 90% 78%,rgba(255,87,176,.10),transparent 32%),var(--bg);overflow:hidden;overscroll-behavior:none}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(#d8c6ff 1px,transparent 1px),radial-gradient(#ffb6df 1px,transparent 1px);background-size:79px 79px,131px 131px;background-position:0 0,38px 51px;mask-image:linear-gradient(to bottom,#000,transparent 90%);-webkit-mask-image:linear-gradient(to bottom,#000,transparent 90%)}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+
+/* ---------- каркас приложения ---------- */
+.shell{position:fixed;left:0;right:0;top:0;height:var(--app-h,100%);display:flex;flex-direction:column;z-index:1;padding:var(--sat) var(--sar) 0 var(--sal)}
+.topbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px clamp(12px,3vw,32px) 8px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:40px;height:40px;flex:0 0 40px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#c59dff,#ff9bd1);box-shadow:0 8px 26px #bb7de833;color:#23132f;font-size:22px}
+.brand-name{font-size:18px;font-weight:850;letter-spacing:.13em}.brand-sub{font-size:10px;letter-spacing:.14em;color:var(--muted);margin-top:2px;white-space:nowrap}
+.top-right{display:flex;align-items:center;gap:8px;min-width:0}
+.status-pill{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:#ffffff06;color:#d9cfe9;font-size:12px;max-width:46vw;cursor:pointer}
+.status-pill span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-dot{flex:0 0 8px;height:8px;width:8px;background:var(--muted);border-radius:50%}
+.status-pill[data-s=ok] .status-dot{background:var(--green);box-shadow:0 0 12px #94f3c1a8}
+.status-pill[data-s=wait] .status-dot{background:var(--amber);box-shadow:0 0 12px #ffd27a99;animation:pulse 1.2s infinite}
+.status-pill[data-s=err] .status-dot{background:var(--red);box-shadow:0 0 12px #ff8b9e88}
+.tiny-btn{border:1px solid var(--line);background:#ffffff07;color:var(--text);border-radius:12px;width:40px;height:40px;font-size:17px;flex:0 0 40px}
+
+.panels{flex:1 1 auto;min-height:0;position:relative;padding:4px clamp(10px,3vw,32px) 10px}
+.panel{display:none;height:100%;min-height:0}
+.panel.active{display:flex;flex-direction:column}
+.card{border:1px solid var(--line);background:linear-gradient(145deg,rgba(32,25,51,.93),rgba(22,18,36,.94));border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0}
+
+.bottom-nav{flex:0 0 auto;display:flex;gap:4px;padding:6px 8px calc(6px + var(--sab));border-top:1px solid var(--line);background:rgba(16,13,28,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.nav-btn{flex:1;position:relative;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;font-size:10.5px;letter-spacing:.02em}
+.nav-btn .ico{font-size:20px;line-height:1.1}
+.nav-btn.active{color:#fff;background:#b992ff1f;box-shadow:inset 0 0 0 1px #c8a9ff44}
+.nav-btn .dot{position:absolute;top:6px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:var(--pink);display:none}
+.nav-btn.alert .dot{display:block}
+.shell.kb-open .bottom-nav{display:none}
+
+/* ---------- персонаж ---------- */
+.character-card{display:flex;flex-direction:column;position:relative;min-height:100%}
+.character-head{padding:18px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--purple);font-weight:800}
+.character-name{font-size:32px;font-weight:900;letter-spacing:-.04em;margin:6px 0 2px}.character-role{font-size:13px;color:var(--muted)}
+.level-tag{padding:8px 10px;border:1px solid #b992ff38;color:#d7c0ff;background:#b992ff10;border-radius:11px;font-size:10px;letter-spacing:.12em;white-space:nowrap}
+.avatar-stage{position:relative;flex:1 0 auto;min-height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.halo{position:absolute;width:min(78%,340px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 40%,#8c5cce4a,#a7689f16 48%,transparent 70%);border:1px solid #d5b9ff10;box-shadow:inset 0 0 70px #a678e011}
+.orbit{position:absolute;width:min(90%,400px);aspect-ratio:1;border:1px dashed #c2a1fa23;border-radius:50%;animation:spin 34s linear infinite}
+.orbit:before,.orbit:after{content:"✦";position:absolute;color:var(--pink);font-size:16px;text-shadow:0 0 18px var(--pink)}.orbit:before{top:12%;left:18%}.orbit:after{bottom:15%;right:14%;color:var(--purple)}
+.sparkle{position:absolute;z-index:3;color:#f9c6ed;font-size:20px;animation:sparkle 2.4s ease-in-out infinite;pointer-events:none}.s1{top:20%;left:15%}.s2{top:33%;right:11%;animation-delay:.6s}.s3{bottom:16%;left:20%;animation-delay:1.2s}
+.mood-live{position:absolute;bottom:12px;z-index:6;padding:8px 14px;border:1px solid #ffffff16;background:#130f20c9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:999px;font-size:12px;color:#eadfff;display:flex;align-items:center;gap:8px}
+.mood-live .mood-emoji{font-size:17px}
+.wave{display:none;align-items:center;gap:3px;height:16px}.wave.active{display:flex}
+.wave i{display:block;width:3px;height:5px;background:var(--pink);border-radius:5px;animation:wave .55s infinite alternate}.wave i:nth-child(2){animation-delay:.12s}.wave i:nth-child(3){animation-delay:.22s}.wave i:nth-child(4){animation-delay:.1s}.wave i:nth-child(5){animation-delay:.3s}
+
+/* слоистый аватар: оригинальный арт + перекраска зон + аксессуары */
+.av{position:relative;width:min(100%,430px);z-index:2}
+.av-float{animation:floaty 4s ease-in-out infinite}
+.av-stage{position:relative;width:100%;aspect-ratio:850/797;isolation:isolate;filter:drop-shadow(0 22px 35px #05030a66);transition:filter .25s,transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 78%}
+.av-stage.talking{filter:drop-shadow(0 22px 35px #05030a66) drop-shadow(0 0 16px #ff9bd188)}
+.av-base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.av-tint,.av-tone{position:absolute;inset:0;pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.av-tint{mix-blend-mode:color}
+.t-hair{-webkit-mask-image:url(assets/mask_hair.png);mask-image:url(assets/mask_hair.png)}
+.t-tail{-webkit-mask-image:url(assets/mask_tail.png);mask-image:url(assets/mask_tail.png)}
+.t-hoodie{-webkit-mask-image:url(assets/mask_hoodie.png);mask-image:url(assets/mask_hoodie.png)}
+.t-sleeves{-webkit-mask-image:url(assets/mask_sleeves.png);mask-image:url(assets/mask_sleeves.png)}
+.av-tint.t-hair{background:var(--hair-c,transparent);opacity:var(--hair-on,0)}.av-tone.t-hair{background:var(--hair-t,transparent);opacity:var(--hair-to,0)}
+.av-tint.t-tail{background:var(--tail-c,transparent);opacity:var(--tail-on,0)}.av-tone.t-tail{background:var(--tail-t,transparent);opacity:var(--tail-to,0)}
+.av-tint.t-hoodie{background:var(--hoodie-c,transparent);opacity:var(--hoodie-on,0)}.av-tone.t-hoodie{background:var(--hoodie-t,transparent);opacity:var(--hoodie-to,0)}
+.av-tint.t-sleeves{background:var(--sleeves-c,transparent);opacity:var(--sleeves-on,0)}.av-tone.t-sleeves{background:var(--sleeves-t,transparent);opacity:var(--sleeves-to,0)}
+.av-acc{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.av-acc .blush{opacity:var(--blush,0);transition:opacity .3s}
+.av-fx{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:5}
+.pet-zone{position:absolute;left:14%;top:0;width:66%;height:52%;z-index:4;touch-action:pan-y;cursor:grab;border-radius:40%}
+.av-caption{position:absolute;left:50%;top:2%;transform:translate(-50%,0);z-index:7;padding:7px 13px;border-radius:999px;background:#211832ee;border:1px solid #d0b1ff44;font-size:12px;color:#fff;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+.av-caption.show{opacity:1;transform:translate(-50%,-6px)}
+.fx{position:absolute;pointer-events:none;font-size:22px;line-height:1;animation:rise 1.5s ease-out forwards;text-shadow:0 0 12px #ff9bd1aa}
+/* настроение — язык тела */
+.av-stage.m-happy{transform:rotate(-1.2deg) translateY(-1%)}
+.av-stage.m-shy{transform:rotate(2deg) scale(.985)}
+.av-stage.m-curious{transform:rotate(-3.5deg)}
+.av-stage.m-excited{animation:hop .7s ease-in-out infinite}
+.av-stage.m-sleepy{transform:translateY(2.5%) rotate(1.5deg);filter:drop-shadow(0 22px 35px #05030a66) brightness(.88) saturate(.9)}
+.av-stage.m-sad{transform:translateY(3%) scale(.985);filter:drop-shadow(0 22px 35px #05030a66) saturate(.8) brightness(.93)}
+.av-stage.petting{animation:pet .5s ease-in-out infinite}
+.av-stage.hugging{animation:hug 2.6s ease-in-out both}
+.hug-ring{position:absolute;inset:6% 8%;border-radius:50%;border:2px solid #ff9bd1aa;box-shadow:0 0 40px #ff9bd155,inset 0 0 40px #ff9bd133;opacity:0;pointer-events:none;z-index:1}
+.hugging~.hug-ring,.av-stage.hugging+.hug-ring{animation:ring 2.6s ease-out both}
+.act-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 18px 12px}
+.act-btn{border:1px solid #c8a9ff55;background:linear-gradient(135deg,#b992ff22,#ff9bd122);color:#fff;border-radius:14px;padding:11px 8px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px}
+.act-btn:active{transform:scale(.97)}
+.stats-line{padding:0 18px 10px;color:var(--muted);font-size:11px;text-align:center}
+.character-footer{padding:0 18px 20px}.divider{height:1px;background:var(--line);margin:0 0 14px}
+.mood-title{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:10px}
+.mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mood-btn{border:1px solid var(--line);background:#ffffff05;color:#d9cee9;border-radius:13px;padding:9px 4px 8px;display:flex;flex-direction:column;gap:5px;align-items:center;font-size:10px;transition:transform .18s,border-color .18s,background .18s}
+.mood-btn .emoji{font-size:20px}.mood-btn:active{transform:translateY(-2px)}
+.mood-btn.active{background:#b992ff19;border-color:#c8a9ff80;color:#fff;box-shadow:inset 0 0 18px #b992ff0b}
+
+/* ---------- чат ---------- */
+.chat-card{height:100%;display:flex;flex-direction:column;min-height:0}
+.chat-head{flex:0 0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);background:#ffffff03}
+.chat-who{display:flex;align-items:center;gap:11px;min-width:0}
+.mini{position:relative;width:46px;height:46px;flex:0 0 46px;border-radius:15px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#6f41a766,#19142a);border:1px solid var(--line)}
+.mini .av{position:absolute;width:150px;left:-51px;top:-35px}
+.mini .av-float{animation:none}.mini .av-stage{filter:none}
+.chat-heading{font-size:16px;font-weight:800}.chat-sub{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.voice-toggle{display:flex;gap:6px;align-items:center;color:#c9bddc;font-size:11px;cursor:pointer;white-space:nowrap}
+.voice-toggle input{accent-color:#c397ff;width:16px;height:16px}
+.plain-btn{border:1px solid var(--line);background:#ffffff07;color:#d8cde9;border-radius:10px;padding:8px 10px;font-size:11px}
+.messages{position:relative;padding:16px 14px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:15px}
+.message-row{display:flex;gap:9px;align-items:flex-end;max-width:96%;animation:slideIn .25s ease both}
+.message-row.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{width:28px;height:28px;flex:0 0 28px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#9d72d9,#e78dbd);color:#25162f;font-size:14px}
+.message-row.user .msg-avatar{background:#2b2340;color:#e3d2ff;border:1px solid var(--line)}
+.bubble-wrap{min-width:0}
+.msg-label{font-size:10px;color:var(--muted);margin:0 0 5px 3px}.message-row.user .msg-label{text-align:right;margin-right:3px}
+.bubble{padding:11px 14px;border:1px solid var(--line);background:#ffffff07;border-radius:16px 16px 16px 5px;color:#eee6fb;font-size:14px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+.message-row.user .bubble{background:linear-gradient(130deg,#65469a,#835395);border-color:#c9a1f566;color:#fff;border-radius:16px 16px 5px 16px}
+.bubble .inline-tag{color:var(--pink)}
+.bubble code.ic{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:#00000040;padding:1px 6px;border-radius:6px}
+.bubble .codeblock{margin:8px 0 4px;border:1px solid #c5a5f52e;border-radius:12px;background:#0b0914;overflow:hidden;white-space:normal}
+.codeblock .cb-head{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 12px;background:#ffffff08;font-size:11px;color:var(--muted)}
+.codeblock .cb-copy{border:1px solid var(--line);background:#ffffff0a;border-radius:8px;padding:4px 10px;font-size:11px;color:#e6d9f8}
+.codeblock pre{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;color:#e9e1f7;-webkit-overflow-scrolling:touch}
+.bubble:has(.codeblock){min-width:min(84vw,520px)}
+.bubble.error{border-color:#ff8b9e66;background:#ff8b9e12;color:#ffd9df}
+.bubble.error .err-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bubble.error button{border:1px solid #ff8b9e66;background:#ff8b9e1a;border-radius:10px;padding:7px 12px;font-size:12px;color:#fff}
+.bubble .note{display:block;margin-top:8px;font-size:11px;color:var(--muted)}
+.welcome .bubble{border-color:#c9a1f544}
+.typing{display:flex;gap:4px;padding:16px 18px;align-items:center}.typing span{width:5px;height:5px;background:#c8a8fa;border-radius:50%;animation:typing 1s infinite}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+.to-bottom{position:absolute;right:14px;bottom:10px;width:38px;height:38px;border-radius:50%;border:1px solid #c8a9ff66;background:#211832ee;color:#fff;display:none;place-items:center;font-size:16px;z-index:3}
+.to-bottom.show{display:grid}
+.chat-wrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.quick-row{flex:0 0 auto;padding:0 14px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.quick-row::-webkit-scrollbar{display:none}
+.quick-btn{white-space:nowrap;background:#ffffff04;color:#cfc1e4;border:1px solid var(--line);padding:8px 12px;border-radius:999px;font-size:12px}
+.input-zone{flex:0 0 auto;padding:10px 12px 12px;border-top:1px solid var(--line);background:#100d1b72}
+.input-wrap{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 14px;border:1px solid #c5a5f52e;background:#0f0c19;border-radius:17px;transition:border-color .2s,box-shadow .2s}
+.input-wrap:focus-within{border-color:#bd98ff85;box-shadow:0 0 0 3px #b992ff0b}
+.chat-input{flex:1;min-width:0;background:transparent;border:0;outline:0;resize:none;max-height:120px;min-height:34px;padding:8px 0;font-size:16px;line-height:1.45;color:var(--text)}
+.chat-input::placeholder{color:#7e718f}
+.input-btn{width:40px;height:40px;flex:0 0 40px;border:1px solid var(--line);border-radius:12px;background:#ffffff07;color:#daccf0;font-size:16px;display:grid;place-items:center}
+.input-btn.mic.listening{background:#ff77bd25;border-color:#ff8bc9;color:#ffb6dc;animation:pulse 1.2s infinite}
+.send-btn{width:42px;height:40px;flex:0 0 42px;border:0;border-radius:12px;background:linear-gradient(135deg,#c5a0ff,#ff9bd1);color:#271433;font-size:17px;font-weight:900;box-shadow:0 7px 20px #b27bde25}
+.send-btn:disabled{opacity:.6}.send-btn.stop{background:linear-gradient(135deg,#ff9bb0,#ff7a9c)}
+.input-hint{display:flex;justify-content:space-between;gap:10px;padding:8px 4px 0;color:#786a8c;font-size:10px}.mic-note{color:#d5b6ff;text-align:right}
+
+/* ---------- гардероб и настройки ---------- */
+.sheet{display:flex;flex-direction:column;min-height:0;height:100%}
+.sheet-body{padding:14px 16px 24px}
+.wd-preview{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:#ffffff03}
+.wd-preview .av{width:132px;flex:0 0 132px}
+.wd-preview .av-float{animation:none}.wd-preview .av-stage{filter:none}
+.wd-title{font-size:18px;font-weight:850;margin:4px 0}
+.wd-sum{font-size:12px;color:var(--muted);line-height:1.5}
+.sec{margin:0 0 18px}
+.sec h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em;color:var(--purple);font-weight:800;text-transform:uppercase}
+.sec .hint{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#ffffff06;color:#dccff0;border-radius:999px;padding:8px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:#b992ff26;border-color:#c8a9ff99;color:#fff}
+.chip .em{font-size:16px}
+.swatches{display:flex;flex-wrap:wrap;gap:9px;padding:4px 0}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid #ffffff2a;background:var(--c);display:grid;place-items:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #0009;padding:0}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #b992ff88}
+.sw.orig{background:conic-gradient(#b992ff,#ff9bd1,#83e7ed,#b992ff)}
+details.cg{border:1px solid var(--line);border-radius:14px;background:#ffffff04;margin-bottom:8px}
+details.cg summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;font-size:14px;font-weight:650;cursor:pointer}
+details.cg summary::-webkit-details-marker{display:none}
+details.cg summary .cur{width:22px;height:22px;border-radius:50%;border:2px solid #ffffff44;background:var(--c,conic-gradient(#b992ff,#ff9bd1,#83e7ed,#b992ff))}
+details.cg .cg-body{padding:0 14px 14px}
+.slider-row{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+.slider-row span{width:84px}.slider-row input[type=range]{flex:1;accent-color:#c397ff}
+.saved{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.saved-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#ffffff04}
+.saved-item b{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-btn{border:1px solid var(--line);background:#ffffff08;border-radius:9px;padding:6px 10px;font-size:12px;color:#eadfff}
+.mini-btn.danger{border-color:#ff8b9e55;color:#ffc0cb}
+.row{display:flex;gap:8px;align-items:center}
+.field{display:block;margin:0 0 14px}
+.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.field input[type=text],.field input[type=url],.field input[type=password],.field select{width:100%;border:1px solid #c5a5f52e;background:#0f0c19;border-radius:12px;padding:12px 13px;font-size:16px;color:var(--text);outline:0}
+.field input:focus,.field select:focus{border-color:#bd98ff85}
+.field small{display:block;margin-top:6px;color:#8b7ea0;font-size:11px;line-height:1.45}
+.btn{border:1px solid #c8a9ff66;background:linear-gradient(135deg,#b992ff33,#ff9bd133);color:#fff;border-radius:13px;padding:11px 14px;font-size:14px;font-weight:700}
+.btn.ghost{background:#ffffff08;border-color:var(--line);font-weight:600}
+.btn:disabled{opacity:.55}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.toggle small{display:block;color:#8b7ea0;font-size:11px;margin-top:3px;line-height:1.4}
+.toggle input{width:44px;height:26px;flex:0 0 44px;accent-color:#c397ff}
+.result{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7;background:#ffffff05;white-space:pre-wrap;overflow-wrap:anywhere}
+.result.ok{border-color:#94f3c155}.result.bad{border-color:#ff8b9e66}
+.secure-note{border:1px solid #83e7ed33;background:#83e7ed0d;border-radius:14px;padding:11px 13px;font-size:12px;line-height:1.55;color:#cdeff2;margin-bottom:14px}
+.warn-note{border:1px solid #ffd27a44;background:#ffd27a0d;border-radius:14px;padding:11px 13px;font-size:12px;line-height:1.55;color:#ffe9b8;margin-bottom:14px}
+.onboard{align-self:stretch;border:1px dashed #c8a9ff66;border-radius:16px;padding:14px;background:#b992ff0d;font-size:13px;line-height:1.55}
+.onboard .btn{margin-top:10px}
+
+/* модальное подтверждение */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px;background:#05030acc}
+.modal.show{display:flex}
+.modal-box{width:min(380px,100%);border:1px solid #c8a9ff55;background:#1b1530;border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.modal-box p{margin:0 0 16px;font-size:14px;line-height:1.55}.modal-box .row{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:calc(76px + var(--sab));transform:translate(-50%,20px);padding:11px 16px;border:1px solid #d0b1ff44;border-radius:14px;background:#211832f2;color:#f6eeff;font-size:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:calc(100vw - 28px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sparkle{0%,100%{transform:scale(.7) rotate(0);opacity:.35}50%{transform:scale(1.2) rotate(18deg);opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #ff77bd13}}@keyframes wave{to{height:14px}}
+@keyframes rise{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-90px) scale(1.15) rotate(12deg)}}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
+@keyframes pet{0%,100%{transform:rotate(-1.5deg) translateY(1%) scale(.99)}50%{transform:rotate(1.5deg) translateY(1.5%) scale(.99)}}
+@keyframes hug{0%{transform:scale(1)}22%{transform:scale(1.12) translateY(3%) rotate(-1deg)}75%{transform:scale(1.12) translateY(3%) rotate(1deg)}100%{transform:scale(1)}}
+@keyframes ring{0%{opacity:0;transform:scale(.7)}25%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+
+/* ---------- широкие экраны: персонаж слева, вкладки справа ---------- */
+@media(min-width:900px){
+  .panels{display:grid;grid-template-columns:minmax(320px,.82fr) minmax(0,1.18fr);gap:20px;padding-bottom:16px}
+  #panelMio{display:flex}.panel.active:not(#panelMio){display:flex}
+  .panel:not(.active):not(#panelMio){display:none}
+  .nav-btn[data-tab=mio]{display:none}
+  .mini{display:none}
+}
+@media(max-width:520px){
+  .brand-sub{display:none}.status-pill{font-size:11px;padding:8px 10px}
+  .character-name{font-size:28px}.avatar-stage{min-height:285px}
+  .voice-toggle span{font-size:0}.voice-toggle span:before{content:"🔊";font-size:15px}
+  .wd-preview .av{width:112px;flex-basis:112px}
+}
+@media(max-height:560px){.avatar-stage{min-height:220px}.input-hint{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">ฅ</div><div><div class="brand-name">MIO<span style="color:var(--pink)">.AI</span></div><div class="brand-sub">YOUR LITTLE CATBOY COMPANION</div></div></div>
+    <div class="top-right">
+      <button class="status-pill" id="statusPill" data-s="off" title="Состояние подключения к ИИ — нажми, чтобы открыть настройки"><span class="status-dot"></span><span id="statusText">Не настроено</span></button>
+      <button class="tiny-btn" id="resetBtn" title="Очистить чат" aria-label="Очистить чат">↻</button>
+    </div>
+  </header>
+
+  <main class="panels" id="panels">
+    <!-- ===== Мио ===== -->
+    <section class="panel active" id="panelMio" aria-label="Персонаж MIO">
+      <div class="card character-card scroll" id="mioScroll">
+        <div class="character-head"><div><div class="eyebrow">VIRTUAL CHARACTER / 001</div><div class="character-name">Мио <span style="color:var(--pink)">:3</span></div><div class="character-role">добрый аниме-кошкомальчик · мягкое настроение</div></div><div class="level-tag">✦ ONLINE</div></div>
+        <div class="avatar-stage" id="stage">
+          <div class="halo"></div><div class="orbit"></div>
+          <span class="sparkle s1">✧</span><span class="sparkle s2">✦</span><span class="sparkle s3">✧</span>
+          <div class="av" data-kind="main" id="mainAv" role="img" aria-label="Мио — милый аниме-кошкомальчик с пушистыми лавандовыми волосами, кошачьими ушками, фиолетовыми глазами и розовым худи"></div>
+          <div class="mood-live"><span class="mood-emoji" id="moodEmoji">😺</span><span id="moodText">Спокойный режим</span><span class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="act-row">
+          <button class="act-btn" id="petBtn">🤚 Погладить</button>
+          <button class="act-btn" id="hugBtn">🫂 Обнять</button>
+        </div>
+        <div class="stats-line" id="statsLine">Можно гладить по голове пальцем — проведи по макушке и ушкам</div>
+        <div class="character-footer"><div class="divider"></div><div class="mood-title"><span>ЭМОЦИИ МИО</span><span>нажми, чтобы сменить настроение</span></div>
+          <div class="mood-grid" id="moodGrid">
+            <button class="mood-btn active" data-mood="neutral"><span class="emoji">😺</span>Спокойный</button>
+            <button class="mood-btn" data-mood="happy"><span class="emoji">😊</span>Радостный</button>
+            <button class="mood-btn" data-mood="shy"><span class="emoji">🥹</span>Смущённый</button>
+            <button class="mood-btn" data-mood="curious"><span class="emoji">🤔</span>Любопытный</button>
+            <button class="mood-btn" data-mood="excited"><span class="emoji">😸</span>В восторге</button>
+            <button class="mood-btn" data-mood="sleepy"><span class="emoji">😴</span>Сонный</button>
+            <button class="mood-btn" data-mood="sad"><span class="emoji">🥺</span>Грустный</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Чат ===== -->
+    <section class="panel" id="panelChat" aria-label="Чат с Мио">
+      <div class="card chat-card">
+        <div class="chat-head">
+          <div class="chat-who"><div class="mini"><div class="av" data-kind="mini"></div></div><div style="min-width:0"><div class="chat-heading">Чат с Мио <span style="color:var(--pink)">✦</span></div><div class="chat-sub" id="chatSub">Пиши или нажми на микрофон, чтобы говорить</div></div></div>
+          <div class="head-actions"><label class="voice-toggle" title="Включить озвучивание ответов"><input id="voiceToggle" type="checkbox"><span>Озвучка</span></label><button class="plain-btn" id="stopVoiceBtn" title="Остановить голос">Ⅱ Голос</button></div>
+        </div>
+        <div class="chat-wrap">
+          <div class="messages" id="messages" aria-live="polite"></div>
+          <button class="to-bottom" id="toBottom" aria-label="Вниз">↓</button>
+        </div>
+        <div class="quick-row"><button class="quick-btn" data-prompt="Привет, Мио!">♡ Привет!</button><button class="quick-btn" data-prompt="Расскажи о себе">✦ Кто ты?</button><button class="quick-btn" data-prompt="Помоги придумать игру">🎮 Помоги с игрой</button><button class="quick-btn" data-prompt="Скажи мяу!">🐾 Скажи мяу</button></div>
+        <div class="input-zone"><div class="input-wrap"><textarea class="chat-input" id="chatInput" rows="1" placeholder="Напиши сообщение Мио…" aria-label="Сообщение" enterkeyhint="send" autocomplete="off" autocapitalize="sentences"></textarea><button class="input-btn mic" id="micBtn" aria-label="Начать голосовой ввод" title="Голосовой ввод">🎙</button><button class="send-btn" id="sendBtn" aria-label="Отправить сообщение" title="Отправить">➤</button></div><div class="input-hint"><span id="hintLeft">Shift+Enter — новая строка</span><span class="mic-note" id="micStatus">Мио слушает глазами ✨</span></div></div>
+      </div>
+    </section>
+
+    <!-- ===== Гардероб ===== -->
+    <section class="panel" id="panelWardrobe" aria-label="Гардероб">
+      <div class="card sheet">
+        <div class="wd-preview"><div class="av" data-kind="prev"></div><div style="min-width:0"><div class="eyebrow">ГАРДЕРОБ</div><div class="wd-title">Образ Мио</div><div class="wd-sum" id="wdSummary"></div><div class="row" style="margin-top:8px"><button class="mini-btn" id="wdReset">⟲ Сбросить образ</button></div></div></div>
+        <div class="scroll sheet-body" id="wdBody">
+          <div class="sec"><h3>Готовые образы</h3><div class="chips" id="presetRow"></div></div>
+          <div class="sec"><h3>Цвета</h3><p class="hint">Перекраска сохраняет тени и складки оригинального рисунка. Нажми на группу, выбери цвет или подбери свой.</p><div id="colorGroups"></div></div>
+          <div class="sec"><h3>Причёска и волосы</h3><p class="hint">Форма волос на рисунке неизменна: меняются цвет (выше) и украшения для волос.</p><div class="chips" id="slotHead"></div><div class="swatches" id="colHead"></div></div>
+          <div class="sec"><h3>Лицо</h3><div class="chips" id="slotFace"></div><div class="swatches" id="colFace"></div></div>
+          <div class="sec"><h3>Шея</h3><div class="chips" id="slotNeck"></div><div class="swatches" id="colNeck"></div></div>
+          <div class="sec"><h3>Мои образы</h3><p class="hint">Сохрани понравившийся образ и вернись к нему в любой момент.</p>
+            <div class="row"><input class="chat-input" style="border:1px solid #c5a5f52e;background:#0f0c19;border-radius:12px;padding:10px 12px;min-height:44px" type="text" id="lookName" maxlength="24" placeholder="Название образа" aria-label="Название образа"><button class="btn" id="lookSave">Сохранить</button></div>
+            <div class="saved" id="savedLooks"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Настройки ===== -->
+    <section class="panel" id="panelSettings" aria-label="Настройки">
+      <div class="card sheet">
+        <div class="chat-head"><div><div class="chat-heading">Настройки ИИ ⚙️</div><div class="chat-sub">Подключение, голос и данные на этом устройстве</div></div></div>
+        <div class="scroll sheet-body" id="setBody">
+          <div class="sec"><h3>Подключение к серверу</h3>
+            <div class="secure-note">🔒 API-ключ ИИ-провайдера хранится только на твоём облачном сервере (Render). В приложении его нет, и вводить его сюда <b>не нужно</b> — здесь только адрес сервера и, если ты его включил, код доступа.</div>
+            <label class="field"><span>Адрес сервера</span><input type="url" id="setUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://mio-ai-server.onrender.com"><small>Адрес сервиса с Render, начинается с https://</small></label>
+            <label class="field"><span>Код доступа (если задан на сервере)</span><input type="password" id="setCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="не обязательно"><small>Это не ключ провайдера, а твой собственный пароль на вход в сервер (переменная ACCESS_CODE). Хранится только на этом устройстве.</small></label>
+            <div class="row" style="flex-wrap:wrap"><button class="btn" id="setSave">Сохранить</button><button class="btn ghost" id="setCheck">Проверить подключение</button><button class="btn ghost" id="setPing">Проверить ответ ИИ</button></div>
+            <div class="result" id="setResult" hidden></div>
+            <div class="warn-note" style="margin-top:14px">⏳ На бесплатном тарифе Render сервер засыпает через 15 минут без запросов; первое сообщение после паузы может идти около минуты. Приложение само дождётся и повторит запрос.</div>
+          </div>
+          <div class="sec"><h3>Поведение</h3>
+            <label class="toggle"><span>Озвучивать ответы<small>Мио будет говорить вслух</small></span><input type="checkbox" id="setVoice"></label>
+            <label class="toggle"><span>Мио отвечает словами на ласку<small>Объятия и поглаживания отправляются ИИ как действие. Расходует запросы.</small></span><input type="checkbox" id="setAiReact"></label>
+            <label class="toggle"><span>Вибро-отклик<small>Лёгкая вибрация при поглаживании и объятиях</small></span><input type="checkbox" id="setHaptics"></label>
+            <label class="field" style="margin-top:14px"><span>Сколько последних сообщений отправлять ИИ</span><select id="setHistory"><option value="8">8 — экономно</option><option value="16">16 — по умолчанию</option><option value="24">24 — максимум</option></select><small>Больше истории — лучше память о разговоре, но дороже каждый запрос.</small></label>
+          </div>
+          <div class="sec"><h3>Данные на устройстве</h3>
+            <p class="hint">Переписка, настройки, образ и сохранённые образы хранятся только в памяти этого приложения. Удаление приложения удалит и их.</p>
+            <div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="setClearChat">Очистить переписку</button><button class="btn ghost" id="setResetAll">Сбросить всё</button></div>
+          </div>
+          <div class="sec"><h3>О приложении</h3><p class="hint" id="aboutText"></p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" id="nav" aria-label="Разделы">
+    <button class="nav-btn active" data-tab="chat"><span class="ico">💬</span>Чат</button>
+    <button class="nav-btn" data-tab="mio"><span class="ico">🐾</span>Мио</button>
+    <button class="nav-btn" data-tab="wardrobe"><span class="ico">👗</span>Гардероб</button>
+    <button class="nav-btn" data-tab="settings" id="navSettings"><span class="ico">⚙️</span>Настройки<i class="dot"></i></button>
+  </nav>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="modal-box"><p id="modalText"></p><div class="row"><button class="btn ghost" id="modalNo">Отмена</button><button class="btn" id="modalYes">Да</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="app-config.js"></script>
+<script>
+(() => {
+'use strict';
+const APP_VERSION = '1.0.0';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const sleep = (ms, signal) => new Promise((res, rej) => {
+  const t = setTimeout(res, ms);
+  if (signal) signal.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('Aborted', 'AbortError')); }, { once: true });
+});
+const randomFrom = (a) => a[Math.floor(Math.random() * a.length)];
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ====================== хранилище на устройстве ====================== */
+const mem = {};
+let storageWarned = false;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mio.v1.' + k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (_) { return k in mem ? mem[k] : d; } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem('mio.v1.' + k, JSON.stringify(v)); return true; } catch (_) { if (!storageWarned) { storageWarned = true; setTimeout(() => showToast('Не удалось сохранить данные на устройстве.'), 300); } return false; } },
+  remove(k) { delete mem[k]; try { localStorage.removeItem('mio.v1.' + k); } catch (_) {} }
+};
+
+const DEFAULT_SETTINGS = { serverUrl: '', accessCode: '', voiceReply: false, aiReactions: false, haptics: true, historyLimit: 16 };
+let settings = Object.assign({}, DEFAULT_SETTINGS, store.get('settings', {}));
+if (!settings.serverUrl && window.MIO_DEFAULTS && window.MIO_DEFAULTS.serverUrl) settings.serverUrl = window.MIO_DEFAULTS.serverUrl;
+const saveSettings = () => store.set('settings', settings);
+
+/* ====================== уведомления и диалоги ====================== */
+const toast = $('#toast'); let toastTimer = null;
+function showToast(text, ms = 3200) { toast.textContent = text; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), ms); }
+function confirmDialog(text, yes = 'Да') {
+  return new Promise((resolve) => {
+    $('#modalText').textContent = text; $('#modalYes').textContent = yes; $('#modal').classList.add('show');
+    const done = (v) => { $('#modal').classList.remove('show'); $('#modalYes').onclick = $('#modalNo').onclick = null; resolve(v); };
+    $('#modalYes').onclick = () => done(true); $('#modalNo').onclick = () => done(false);
+  });
+}
+function haptic(pattern) { if (settings.haptics && navigator.vibrate) { try { navigator.vibrate(pattern); } catch (_) {} } }
+
+/* ====================== гардероб: данные ====================== */
+const starPts = (cx, cy, R, r, n = 5, rot = -90) => Array.from({ length: n * 2 }, (_, i) => { const a = (rot + i * 180 / n) * Math.PI / 180, rad = i % 2 ? r : R; return (cx + rad * Math.cos(a)).toFixed(1) + ',' + (cy + rad * Math.sin(a)).toFixed(1); }).join(' ');
+const FILL = (v) => `fill:var(${v})`;
+const EDGE = 'stroke:rgba(40,20,60,.35);stroke-width:2';
+const bowSvg = (x, y, s, r, v) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C-26-34-74-30-70 2C-74 32-26 36 0 0Z" style="${FILL(v)};${EDGE}"/><path d="M0 0C26-34 74-30 70 2C74 32 26 36 0 0Z" style="${FILL(v)};${EDGE}"/><path d="M-58-2C-48-15-34-15-22-5M58-2C48-15 34-15 22-5" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="4" stroke-linecap="round"/><circle r="11" style="${FILL(v)};${EDGE}"/><circle cx="-3" cy="-3" r="4" fill="#fff" opacity=".4"/></g>`;
+const flowerSvg = (x, y, s, v) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-21" rx="14" ry="21" transform="rotate(${a})" style="${FILL(v)};${EDGE}"/>`).join('')}<circle r="11" fill="#ffd45e" stroke="#d9a520" stroke-width="2"/></g>`;
+const ACC = {
+  head: [
+    { id: 'band', name: 'Повязка', em: '🎀', color: true, svg: `<path d="M200 228Q262 124 400 110Q505 104 572 158" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="26" stroke-linecap="round" transform="translate(0 4)"/><path d="M200 228Q262 124 400 110Q505 104 572 158" fill="none" style="stroke:var(--accH)" stroke-width="22" stroke-linecap="round"/><path d="M218 204Q272 138 400 126Q490 121 548 160" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="5" stroke-linecap="round"/>` },
+    { id: 'bow', name: 'Бант', em: '🎀', color: true, svg: bowSvg(270, 122, 1.05, -18, '--accH') },
+    { id: 'flower', name: 'Цветок', em: '🌸', color: true, svg: flowerSvg(238, 206, 1.0, '--accH') },
+    { id: 'stars', name: 'Звёздочки', em: '⭐', color: true, svg: [[606, 222, 30], [654, 266, 20], [572, 270, 17]].map(([x, y, R]) => `<polygon points="${starPts(x, y, R, R * .45)}" style="${FILL('--accH')};${EDGE}" stroke-linejoin="round"/>`).join('') },
+    { id: 'crown', name: 'Корона', em: '👑', color: false, svg: `<g transform="translate(398 96) rotate(-9)"><path d="M-62 24L-68-22L-33 2L0-34L33 2L68-22L62 24Z" fill="#ffd66b" stroke="#c99a2e" stroke-width="3" stroke-linejoin="round"/><rect x="-62" y="16" width="124" height="14" rx="5" fill="#f0b73c" stroke="#c99a2e" stroke-width="2"/><circle cx="0" cy="-34" r="7" fill="#ff7aa8"/><circle cx="-68" cy="-22" r="5.5" fill="#83e7ed"/><circle cx="68" cy="-22" r="5.5" fill="#83e7ed"/><circle cx="0" cy="23" r="4" fill="#ff7aa8"/></g>` }
+  ],
+  face: [
+    { id: 'round', name: 'Круглые очки', em: '👓', color: true, svg: `<g fill="rgba(210,235,255,.13)" style="stroke:var(--accF)" stroke-width="7"><circle cx="358" cy="350" r="47"/><circle cx="506" cy="302" r="50"/></g><path d="M404 338Q430 318 457 312" fill="none" style="stroke:var(--accF)" stroke-width="7" stroke-linecap="round"/><path d="M311 352L268 346M556 292L592 281" fill="none" style="stroke:var(--accF)" stroke-width="6" stroke-linecap="round"/><path d="M330 330Q345 316 362 316M480 282Q494 270 510 271" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>` },
+    { id: 'square', name: 'Квадратные', em: '🕶️', color: true, svg: `<g fill="rgba(210,235,255,.13)" style="stroke:var(--accF)" stroke-width="7"><rect x="-50" y="-38" width="100" height="76" rx="20" transform="translate(358 350) rotate(-17)"/><rect x="-53" y="-38" width="106" height="76" rx="20" transform="translate(506 302) rotate(-17)"/></g><path d="M406 338Q430 322 456 314" fill="none" style="stroke:var(--accF)" stroke-width="7" stroke-linecap="round"/><path d="M309 354L268 346M559 291L592 281" fill="none" style="stroke:var(--accF)" stroke-width="6" stroke-linecap="round"/>` },
+    { id: 'sun', name: 'Солнечные', em: '😎', color: true, svg: `<g fill="rgba(25,18,45,.86)" style="stroke:var(--accF)" stroke-width="7"><rect x="-52" y="-34" width="104" height="70" rx="26" transform="translate(358 350) rotate(-17)"/><rect x="-55" y="-34" width="110" height="70" rx="26" transform="translate(506 302) rotate(-17)"/></g><path d="M408 338Q430 322 454 314" fill="none" style="stroke:var(--accF)" stroke-width="8" stroke-linecap="round"/><path d="M308 354L268 346M561 291L592 281" fill="none" style="stroke:var(--accF)" stroke-width="6" stroke-linecap="round"/><path d="M330 335L352 322M478 288L500 276" stroke="#fff" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/>` },
+    { id: 'plaster', name: 'Пластырь', em: '🩹', color: false, svg: `<g transform="translate(436 384) rotate(-22)"><rect x="-32" y="-10" width="64" height="20" rx="10" fill="#f4cba6" stroke="#d29c72" stroke-width="2"/><rect x="-11" y="-10" width="22" height="20" fill="#f9e2cc" stroke="#d29c72" stroke-width="1.5"/><g fill="#d29c72"><circle cx="-22" cy="-3" r="1.6"/><circle cx="-22" cy="4" r="1.6"/><circle cx="22" cy="-3" r="1.6"/><circle cx="22" cy="4" r="1.6"/></g></g>` },
+    { id: 'cheeks', name: 'Звёздочки на щеках', em: '✨', color: true, svg: [[392, 398], [556, 348]].map(([x, y]) => `<polygon points="${starPts(x, y, 20, 8.5)}" style="${FILL('--accF')};${EDGE}" stroke-linejoin="round"/>`).join('') }
+  ],
+  neck: [
+    { id: 'bell', name: 'Колокольчик', em: '🔔', color: false, svg: `<g transform="translate(489 552)"><path d="M0-22C-4-34 4-34 0-22" fill="none" stroke="#c99a2e" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="-26" r="7" fill="none" stroke="#c99a2e" stroke-width="4"/><circle cx="0" cy="0" r="23" fill="#ffd66b" stroke="#c99a2e" stroke-width="3"/><path d="M-23 4Q0 12 23 4" fill="none" stroke="#c99a2e" stroke-width="3"/><path d="M0 8V20" stroke="#8a5f12" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="22" r="4" fill="#8a5f12"/><ellipse cx="-9" cy="-9" rx="6" ry="9" fill="#fff" opacity=".45" transform="rotate(25 -9 -9)"/></g>` },
+    { id: 'bowtie', name: 'Бантик', em: '🎀', color: true, svg: bowSvg(489, 540, 1.0, -6, '--accN') },
+    { id: 'scarf', name: 'Шарф', em: '🧣', color: true, svg: `<path d="M468 534L522 548L544 698L482 686Z" style="${FILL('--accN')};${EDGE}"/><path d="M482 600L534 612M486 640L538 652" stroke="#fff" stroke-opacity=".35" stroke-width="7"/><path d="M426 492Q480 528 560 476L584 512Q496 580 410 536Z" style="${FILL('--accN')};${EDGE}"/><path d="M440 508Q490 540 566 490" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="6"/>` },
+    { id: 'star', name: 'Звёздный кулон', em: '🌟', color: false, svg: `<g><path d="M489 505L489 532" stroke="#c99a2e" stroke-width="3"/><polygon points="${starPts(489, 556, 28, 12)}" fill="#ffd66b" stroke="#c99a2e" stroke-width="3" stroke-linejoin="round"/><circle cx="489" cy="556" r="5" fill="#ff7aa8"/></g>` }
+  ]
+};
+const SLOT_ORDER = ['head', 'face', 'neck'];
+const COLOR_VAR = { head: '--accH', face: '--accF', neck: '--accN' };
+const ACC_COLORS = ['#ff8fc7', '#b992ff', '#7cc4ff', '#7be0c3', '#ffd45e', '#ff6b81', '#ffffff', '#2b2340'];
+const DEF_ACC_COLOR = { head: '#ff8fc7', face: '#2b2340', neck: '#ff8fc7' };
+
+const PALETTE = ['#ff8fc7', '#ffb38a', '#ffe27a', '#7be0c3', '#7cc4ff', '#b992ff', '#ff6b81', '#e9e6f6', '#3d4a99', '#2e2a3d'];
+const GROUPS = [
+  { key: 'hair', label: 'Волосы и ушки' },
+  { key: 'tail', label: 'Хвост' },
+  { key: 'hoodie', label: 'Худи' },
+  { key: 'sleeves', label: 'Рукава и полосы' }
+];
+const EMPTY_LOOK = () => ({ hair: null, tail: null, tailLinked: true, hoodie: null, sleeves: null, head: { id: null, color: DEF_ACC_COLOR.head }, face: { id: null, color: DEF_ACC_COLOR.face }, neck: { id: null, color: DEF_ACC_COLOR.neck } });
+const PRESETS = [
+  { name: 'Классика', em: '💜', look: {} },
+  { name: 'Мятный день', em: '🍃', look: { hoodie: '#7be0c3', sleeves: '#7cc4ff', head: { id: 'band', color: '#ffffff' } } },
+  { name: 'Закат', em: '🌇', look: { hair: '#ff9a62', tailLinked: true, hoodie: '#ffb38a', sleeves: '#ff8fc7', neck: { id: 'scarf', color: '#ffe27a' } } },
+  { name: 'Ночной кот', em: '🌙', look: { hair: '#6f63d8', hoodie: '#3d4a99', sleeves: '#2e2a3d', face: { id: 'sun', color: '#b992ff' }, neck: { id: 'star', color: '#ffd45e' } } },
+  { name: 'Сакура', em: '🌸', look: { hair: '#ff8fc7', hoodie: '#ffd0e4', sleeves: '#ff8fc7', head: { id: 'flower', color: '#ffffff' } } },
+  { name: 'Умный кот', em: '🤓', look: { hoodie: '#e9e6f6', sleeves: '#b992ff', face: { id: 'round', color: '#2b2340' }, neck: { id: 'bowtie', color: '#ff6b81' } } },
+  { name: 'Снежок', em: '❄️', look: { hair: '#e9e6f6', hoodie: '#cfe3ff', sleeves: '#7cc4ff', head: { id: 'crown', color: '#ffd45e' }, neck: { id: 'scarf', color: '#7cc4ff' } } }
+];
+
+let look = sanitizeLook(store.get('look', null));
+function sanitizeLook(l) {
+  const base = EMPTY_LOOK();
+  if (!l || typeof l !== 'object') return base;
+  const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : null;
+  for (const k of ['hair', 'tail', 'hoodie', 'sleeves']) base[k] = hex(l[k]);
+  base.tailLinked = l.tailLinked !== false;
+  for (const s of SLOT_ORDER) {
+    const e = l[s]; if (!e || typeof e !== 'object') continue;
+    base[s].id = ACC[s].some(a => a.id === e.id) ? e.id : null;
+    base[s].color = hex(e.color) || base[s].color;
+  }
+  return base;
+}
+function mergeLook(partial) { return sanitizeLook(Object.assign(EMPTY_LOOK(), partial)); }
+
+/* цвет → CSS-слои: режим color сохраняет тени рисунка, плюс затемнение/осветление для тёмных/светлых цветов */
+function hexToHsl(hex) { const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+function hslToHex(h, s, l) { h = ((h % 360) + 360) % 360; const a = s * Math.min(l, 1 - l); const f = (n) => { const k = (n + h / 30) % 12; const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255 * c).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
+function toneFor(hex) {
+  const l = hexToHsl(hex)[2];
+  if (l < .6) return { t: '#000', o: clamp((.6 - l) * 1.35, 0, .72) };
+  if (l > .82) return { t: '#fff', o: clamp((l - .82) * 3, 0, .6) };
+  return { t: '#000', o: 0 };
+}
+function applyLook(persist = true) {
+  const root = document.documentElement.style;
+  const eff = { hair: look.hair, tail: look.tailLinked ? look.hair : look.tail, hoodie: look.hoodie, sleeves: look.sleeves };
+  for (const k of Object.keys(eff)) {
+    const c = eff[k];
+    if (c) { const t = toneFor(c); root.setProperty(`--${k}-c`, c); root.setProperty(`--${k}-on`, '1'); root.setProperty(`--${k}-t`, t.t); root.setProperty(`--${k}-to`, String(t.o)); }
+    else { root.setProperty(`--${k}-on`, '0'); root.setProperty(`--${k}-to`, '0'); }
+  }
+  for (const s of SLOT_ORDER) {
+    root.setProperty(COLOR_VAR[s], look[s].color);
+    const item = ACC[s].find(a => a.id === look[s].id);
+    $$('.av').forEach(av => { const g = $('.g-' + s, av); if (g) g.innerHTML = item ? item.svg : ''; });
+  }
+  updateWardrobeUI();
+  if (persist) store.set('look', look);
+}
+
+/* ====================== аватар ====================== */
+function avatarMarkup(interactive) {
+  return `<div class="av-float"><div class="av-stage" data-stage>
+    <img class="av-base" src="assets/mio.png" alt="" draggable="false">
+    <i class="av-tint t-hair"></i><i class="av-tone t-hair"></i><i class="av-tint t-tail"></i><i class="av-tone t-tail"></i><i class="av-tint t-hoodie"></i><i class="av-tone t-hoodie"></i><i class="av-tint t-sleeves"></i><i class="av-tone t-sleeves"></i>
+    <svg class="av-acc" viewBox="0 0 850 797" aria-hidden="true"><g class="blush" fill="#ff7aa8" opacity=".55"><ellipse cx="380" cy="398" rx="42" ry="20" transform="rotate(-17 380 398)"/><ellipse cx="545" cy="345" rx="40" ry="19" transform="rotate(-17 545 345)"/></g><g class="g-neck"></g><g class="g-face"></g><g class="g-head"></g></svg>
+    ${interactive ? '<div class="pet-zone" data-pet></div>' : ''}<div class="av-fx"></div>
+  </div>${interactive ? '<div class="hug-ring"></div>' : ''}${interactive ? '<div class="av-caption" id="caption"></div>' : ''}</div>`;
+}
+$$('.av').forEach(av => { av.innerHTML = avatarMarkup(av.dataset.kind === 'main'); });
+const mainStage = $('#mainAv [data-stage]');
+
+/* ====================== настроение ====================== */
+const moods = {
+  neutral: { label: 'Спокойный режим', emoji: '😺', blush: 0, fx: [] },
+  happy: { label: 'Радостное настроение', emoji: '😊', blush: .35, fx: ['♡', '✧'] },
+  shy: { label: 'Немного смущён', emoji: '🥹', blush: 1, fx: ['💗', '♡'] },
+  curious: { label: 'Любопытствую...', emoji: '🤔', blush: 0, fx: ['?'] },
+  excited: { label: 'В полном восторге!', emoji: '😸', blush: .6, fx: ['✦', '✧', '⭐'] },
+  sleepy: { label: 'Сонный режим', emoji: '😴', blush: 0, fx: ['z', 'Z'] },
+  sad: { label: 'Немного грустно', emoji: '🥺', blush: 0, fx: ['💧'] }
+};
+const moodChat = {
+  neutral: 'Вернулся в спокойный режим. Мяу~', happy: 'Настроение поднялось! ^_^', shy: 'Ой… я немного смутился >w<', curious: 'Хм-м? Мне интересно, что будет дальше.', excited: 'Ура-а! Ушки даже подпрыгнули бы! 😸', sleepy: 'Мр-р… только не проси писать огромный код во сне…', sad: 'Мяу… включаю тихий режим. Всё можно обсудить спокойно.'
+};
+let currentMood = store.get('mood', 'neutral'); if (!moods[currentMood]) currentMood = 'neutral';
+const moodText = $('#moodText'), moodEmoji = $('#moodEmoji');
+function setMood(mood, quiet = false) {
+  if (!moods[mood]) mood = 'neutral';
+  currentMood = mood; store.set('mood', mood);
+  moodText.textContent = moods[mood].label; moodEmoji.textContent = moods[mood].emoji;
+  $$('.mood-btn').forEach(b => b.classList.toggle('active', b.dataset.mood === mood));
+  $$('[data-stage]').forEach(st => { Object.keys(moods).forEach(m => st.classList.remove('m-' + m)); st.classList.add('m-' + mood); });
+  document.documentElement.style.setProperty('--blush', String(moods[mood].blush));
+  if (!quiet) { flashCaption(moodChat[mood]); }
+}
+function detectMood(text) {
+  const t = text.toLowerCase();
+  if (/мяу|ахах|хаха|класс|круто|ура|спасибо|люблю этот стиль|прикольно/.test(t)) return randomFrom(['happy', 'excited', 'shy']);
+  if (/почему|как работает|что такое|расскажи|объясни|интересно/.test(t)) return 'curious';
+  if (/грустно|плохо|устал|обидно|проблема|пережива/.test(t)) return 'sad';
+  if (/спать|сон|ночь/.test(t)) return 'sleepy';
+  if (/кто ты|как ты выглядишь|фембой|кошкомальчик|кошач/.test(t)) return 'shy';
+  if (/!{2,}|вау|офигеть|пушка/.test(t)) return 'excited';
+  return randomFrom(['neutral', 'happy', 'curious']);
+}
+/* плавающие значки настроения и сердечки */
+function spawnFx(glyph, xPct, yPct, host) {
+  const box = $('.av-fx', host || mainStage); if (!box || box.childElementCount > 14) return;
+  const el = document.createElement('span'); el.className = 'fx'; el.textContent = glyph;
+  el.style.left = xPct + '%'; el.style.top = yPct + '%'; box.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+setInterval(() => {
+  if (document.hidden || reduceMotion || !$('#panelMio').offsetParent) return;
+  const fx = moods[currentMood].fx; if (!fx.length) return;
+  spawnFx(randomFrom(fx), 40 + Math.random() * 30, 8 + Math.random() * 14);
+}, 1700);
+let captionTimer = null;
+function flashCaption(text, ms = 2200) {
+  const c = $('#caption'); if (!c) return;
+  c.textContent = text; c.classList.add('show'); clearTimeout(captionTimer); captionTimer = setTimeout(() => c.classList.remove('show'), ms);
+}
+
+/* ====================== поглаживание и объятия ====================== */
+let stats = Object.assign({ pets: 0, hugs: 0 }, store.get('stats', {}));
+function renderStats() { $('#statsLine').textContent = (stats.pets || stats.hugs) ? `Поглажено ${stats.pets} раз · обнимашек ${stats.hugs} 💜` : 'Можно гладить по голове пальцем — проведи по макушке и ушкам'; }
+const petLines = ['Мур-р-р~', 'Приятно… мр-р', 'Ещё немножко~', 'Мяу~ ♡', 'Ушки довольны!'];
+const hugLines = ['Обнимашки! 🫂', 'Тёплые обнимашки~ 💜', 'Мур… так уютно'];
+let reactTimer = null, lastReact = 0;
+function maybeAiReact(text) {
+  if (!settings.aiReactions || isSending) return;
+  clearTimeout(reactTimer);
+  reactTimer = setTimeout(() => { if (!isSending && Date.now() - lastReact > 8000) { lastReact = Date.now(); sendMessage(text, { silent: true }); } }, 1200);
+}
+let petActive = false, petDist = 0, petLast = null, petNext = 60, petCaptionAt = 0;
+const petZone = $('[data-pet]');
+function petTick(x, y) {
+  const r = mainStage.getBoundingClientRect();
+  spawnFx(randomFrom(['♡', '💜', '✧']), clamp(((x - r.left) / r.width) * 100 - 3, 5, 90), clamp(((y - r.top) / r.height) * 100 - 6, 0, 60));
+  haptic(8);
+  if (Date.now() - petCaptionAt > 1500) { petCaptionAt = Date.now(); flashCaption(randomFrom(petLines), 1500); }
+}
+function petEnd(counted) {
+  mainStage.classList.remove('petting');
+  if (counted) { stats.pets++; store.set('stats', stats); renderStats(); setMood(randomFrom(['happy', 'shy', 'happy']), true); maybeAiReact('*нежно гладит тебя по голове*'); }
+}
+petZone.addEventListener('pointerdown', (e) => { petActive = true; petDist = 0; petNext = 60; petLast = { x: e.clientX, y: e.clientY }; try { petZone.setPointerCapture(e.pointerId); } catch (_) {} });
+petZone.addEventListener('pointermove', (e) => {
+  if (!petActive || !petLast) return;
+  petDist += Math.hypot(e.clientX - petLast.x, e.clientY - petLast.y); petLast = { x: e.clientX, y: e.clientY };
+  if (petDist > 14) mainStage.classList.add('petting');
+  if (petDist > petNext) { petNext += 70; petTick(e.clientX, e.clientY); }
+});
+const petStop = (e) => { if (!petActive) return; petActive = false; const counted = petDist > 60; if (!counted && petDist < 12 && e && e.type === 'pointerup') { petTick(e.clientX, e.clientY); flashCaption('Мяу?', 1000); } petEnd(counted); petLast = null; };
+petZone.addEventListener('pointerup', petStop); petZone.addEventListener('pointercancel', petStop); petZone.addEventListener('lostpointercapture', () => { if (petActive) petStop(null); });
+$('#petBtn').addEventListener('click', () => {
+  if (mainStage.classList.contains('petting')) return;
+  mainStage.classList.add('petting'); let n = 0;
+  const iv = setInterval(() => { spawnFx(randomFrom(['♡', '💜', '✧']), 30 + Math.random() * 40, 6 + Math.random() * 25); haptic(8); if (++n >= 6) { clearInterval(iv); petEnd(true); } }, 330);
+  flashCaption(randomFrom(petLines), 1800);
+});
+let hugging = false;
+$('#hugBtn').addEventListener('click', () => {
+  if (hugging) return; hugging = true;
+  mainStage.classList.add('hugging'); flashCaption(randomFrom(hugLines), 2400); haptic([30, 60, 30]);
+  [0, 350, 700, 1050, 1400].forEach((d, i) => setTimeout(() => spawnFx(randomFrom(['💗', '💜', '♡']), 25 + Math.random() * 50, 25 + Math.random() * 30), d));
+  setMood('shy', true);
+  setTimeout(() => { mainStage.classList.remove('hugging'); hugging = false; stats.hugs++; store.set('stats', stats); renderStats(); setMood('happy', true); maybeAiReact('*обнимает тебя*'); }, 2600);
+});
+
+/* ====================== гардероб: интерфейс ====================== */
+const summaryOf = () => {
+  const names = [];
+  for (const s of SLOT_ORDER) { const it = ACC[s].find(a => a.id === look[s].id); if (it) names.push(it.name.toLowerCase()); }
+  const recolored = ['hair', 'tail', 'hoodie', 'sleeves'].some(k => look[k]);
+  return (recolored ? 'Свои цвета' : 'Оригинальные цвета') + (names.length ? ' · ' + names.join(', ') : ' · без украшений');
+};
+function swatchButton(color, pressed, onClick, label) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sw' + (color ? '' : ' orig'); b.setAttribute('aria-pressed', String(pressed)); b.setAttribute('aria-label', label);
+  if (color) b.style.setProperty('--c', color); else b.textContent = '⟲';
+  b.addEventListener('click', onClick); return b;
+}
+function buildColorGroups() {
+  const host = $('#colorGroups'); host.innerHTML = '';
+  for (const g of GROUPS) {
+    const d = document.createElement('details'); d.className = 'cg'; d.dataset.key = g.key;
+    const sum = document.createElement('summary'); sum.innerHTML = `<span>${g.label}</span><i class="cur"></i>`; d.appendChild(sum);
+    const body = document.createElement('div'); body.className = 'cg-body'; d.appendChild(body);
+    if (g.key === 'tail') {
+      const link = document.createElement('label'); link.className = 'toggle'; link.innerHTML = '<span>Как у волос<small>Хвост перекрашивается вместе с волосами</small></span><input type="checkbox" id="tailLink">'; body.appendChild(link);
+      link.querySelector('input').addEventListener('change', (e) => { look.tailLinked = e.target.checked; applyLook(); });
+    }
+    const sw = document.createElement('div'); sw.className = 'swatches'; sw.dataset.sw = g.key; body.appendChild(sw);
+    const sl = document.createElement('div'); sl.dataset.sl = g.key;
+    sl.innerHTML = ['Оттенок|0|360', 'Насыщенность|0|100', 'Яркость|10|95'].map((t, i) => { const [n, mn, mx] = t.split('|'); return `<div class="slider-row"><span>${n}</span><input type="range" min="${mn}" max="${mx}" value="${[270, 70, 70][i]}" data-i="${i}" aria-label="${n}"></div>`; }).join('');
+    body.appendChild(sl);
+    sl.addEventListener('input', () => { const v = $$('input', sl).map(i => +i.value); const hex = hslToHex(v[0], v[1] / 100, v[2] / 100); look[g.key] = hex; if (g.key === 'hair' && look.tailLinked) { /* хвост следует */ } applyLook(); });
+    host.appendChild(d);
+  }
+}
+function setGroupColor(key, hex) { look[key] = hex; applyLook(); }
+function updateWardrobeUI() {
+  $('#wdSummary').textContent = summaryOf();
+  for (const g of GROUPS) {
+    const cur = look[g.key], d = $(`details[data-key=${g.key}]`); if (!d) continue;
+    const sw = $(`[data-sw=${g.key}]`, d);
+    if (!sw.childElementCount) {
+      sw.appendChild(swatchButton(null, false, () => setGroupColor(g.key, null), 'Оригинальный цвет'));
+      PALETTE.forEach(c => sw.appendChild(swatchButton(c, false, () => setGroupColor(g.key, c), 'Цвет ' + c)));
+    }
+    $$('.sw', sw).forEach((b, i) => b.setAttribute('aria-pressed', String(i === 0 ? !cur : PALETTE[i - 1] === cur)));
+    $('.cur', d).style.setProperty('--c', cur || 'conic-gradient(#b992ff,#ff9bd1,#83e7ed,#b992ff)');
+    if (cur) { const [h, s, l] = hexToHsl(cur); const inp = $$('input[type=range]', d); if (document.activeElement !== inp[0] && document.activeElement !== inp[1] && document.activeElement !== inp[2]) { inp[0].value = Math.round(h); inp[1].value = Math.round(s * 100); inp[2].value = Math.round(clamp(l * 100, 10, 95)); } }
+    if (g.key === 'tail') { const t = $('#tailLink'); if (t) t.checked = look.tailLinked; $('[data-sw=tail]', d).style.opacity = look.tailLinked ? .45 : 1; $('[data-sl=tail]', d).style.opacity = look.tailLinked ? .45 : 1; }
+  }
+  for (const s of SLOT_ORDER) {
+    $$('.chip', $('#slot' + cap(s))).forEach(c => c.setAttribute('aria-pressed', String((c.dataset.id || '') === (look[s].id || ''))));
+    const item = ACC[s].find(a => a.id === look[s].id), col = $('#col' + cap(s));
+    col.style.display = item && item.color ? 'flex' : 'none';
+    $$('.sw', col).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === look[s].color)));
+  }
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+function buildSlots() {
+  for (const s of SLOT_ORDER) {
+    const host = $('#slot' + cap(s)); host.innerHTML = '';
+    const mk = (id, em, name) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.id = id || ''; b.innerHTML = `<span class="em">${em}</span>${name}`; b.addEventListener('click', () => { look[s].id = id; applyLook(); }); host.appendChild(b); };
+    mk(null, '∅', 'Нет'); ACC[s].forEach(a => mk(a.id, a.em, a.name));
+    const col = $('#col' + cap(s)); col.innerHTML = '';
+    ACC_COLORS.forEach(c => { const b = swatchButton(c, false, () => { look[s].color = c; applyLook(); }, 'Цвет украшения ' + c); b.dataset.c = c; col.appendChild(b); });
+  }
+}
+function buildPresets() {
+  const host = $('#presetRow'); host.innerHTML = '';
+  PRESETS.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.innerHTML = `<span class="em">${p.em}</span>${p.name}`; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => { look = mergeLook(p.look); applyLook(); showToast(`Образ «${p.name}» надет`); }); host.appendChild(b); });
+}
+let looks = store.get('looks', []); if (!Array.isArray(looks)) looks = [];
+function renderSavedLooks() {
+  const host = $('#savedLooks'); host.innerHTML = '';
+  if (!looks.length) { host.innerHTML = '<p class="hint" style="margin:6px 0 0">Пока ничего не сохранено.</p>'; return; }
+  looks.forEach((l, i) => {
+    const row = document.createElement('div'); row.className = 'saved-item';
+    const name = document.createElement('b'); name.textContent = l.name;
+    const wear = document.createElement('button'); wear.className = 'mini-btn'; wear.textContent = 'Надеть';
+    wear.addEventListener('click', () => { look = sanitizeLook(l.look); applyLook(); showToast(`Образ «${l.name}» надет`); });
+    const del = document.createElement('button'); del.className = 'mini-btn danger'; del.textContent = 'Удалить'; del.setAttribute('aria-label', 'Удалить образ ' + l.name);
+    del.addEventListener('click', async () => { if (await confirmDialog(`Удалить образ «${l.name}»?`, 'Удалить')) { looks.splice(i, 1); store.set('looks', looks); renderSavedLooks(); } });
+    row.append(name, wear, del); host.appendChild(row);
+  });
+}
+$('#lookSave').addEventListener('click', () => {
+  const name = $('#lookName').value.trim().slice(0, 24);
+  if (!name) { showToast('Придумай название образа.'); return; }
+  if (looks.length >= 12) { showToast('Можно хранить до 12 образов. Удали ненужный.'); return; }
+  looks.push({ name, look: JSON.parse(JSON.stringify(look)) }); store.set('looks', looks); $('#lookName').value = ''; renderSavedLooks(); showToast('Образ сохранён ✨');
+});
+$('#wdReset').addEventListener('click', () => { look = EMPTY_LOOK(); applyLook(); showToast('Оригинальный образ Мио вернулся 💜'); });
+
+/* ====================== чат: показ сообщений ====================== */
+const messagesEl = $('#messages'), input = $('#chatInput'), sendBtn = $('#sendBtn'), micBtn = $('#micBtn'), voiceToggle = $('#voiceToggle'), micStatus = $('#micStatus'), toBottom = $('#toBottom');
+let chat = store.get('chat', []); if (!Array.isArray(chat)) chat = [];
+chat = chat.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-200);
+const persistChat = () => store.set('chat', chat.slice(-200));
+const timeLabel = (ts) => { try { return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+
+function copyText(text) {
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;left:-999px'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok; };
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true).catch(() => fallback());
+  return Promise.resolve(fallback());
+}
+/* безопасный мини-markdown: блоки кода, `код`, **жирный** — только через DOM, без innerHTML */
+function renderRich(text, target) {
+  const re = /```([\w+#.\-]*)[^\S\n]*\n?([\s\S]*?)(?:```|$)/g; let last = 0, m;
+  const addText = (s) => {
+    const parts = s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g);
+    parts.forEach(p => {
+      if (!p) return;
+      if (p.length > 2 && p[0] === '`' && p.endsWith('`')) { const c = document.createElement('code'); c.className = 'ic'; c.textContent = p.slice(1, -1); target.appendChild(c); }
+      else if (p.length > 4 && p.startsWith('**') && p.endsWith('**')) { const b = document.createElement('strong'); b.textContent = p.slice(2, -2); target.appendChild(b); }
+      else target.appendChild(document.createTextNode(p));
+    });
+  };
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) addText(text.slice(last, m.index));
+    const code = m[2].replace(/\n$/, '');
+    const box = document.createElement('div'); box.className = 'codeblock';
+    const head = document.createElement('div'); head.className = 'cb-head';
+    const lang = document.createElement('span'); lang.textContent = m[1] || 'код';
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cb-copy'; cp.textContent = 'Копировать';
+    cp.addEventListener('click', async () => { const ok = await copyText(code); cp.textContent = ok ? 'Скопировано ✓' : 'Не вышло'; setTimeout(() => cp.textContent = 'Копировать', 1600); });
+    head.append(lang, cp);
+    const pre = document.createElement('pre'), c = document.createElement('code'); c.textContent = code; pre.appendChild(c);
+    box.append(head, pre); target.appendChild(box);
+    last = re.lastIndex; if (m[0].length === 0) re.lastIndex++;
+  }
+  if (last < text.length) addText(text.slice(last));
+}
+function nearBottom() { return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 90; }
+function scrollBottom(force) { if (force || nearBottom()) { messagesEl.scrollTop = messagesEl.scrollHeight; toBottom.classList.remove('show'); } else toBottom.classList.add('show'); }
+messagesEl.addEventListener('scroll', () => { if (nearBottom()) toBottom.classList.remove('show'); });
+toBottom.addEventListener('click', () => scrollBottom(true));
+
+function messageRow(role, labelText, kind) {
+  const row = document.createElement('div'); row.className = 'message-row' + (role === 'user' ? ' user' : '') + (kind ? ' ' + kind : '');
+  const icon = document.createElement('div'); icon.className = 'msg-avatar'; icon.textContent = role === 'user' ? '◉' : 'ฅ';
+  const wrap = document.createElement('div'); wrap.className = 'bubble-wrap';
+  const label = document.createElement('div'); label.className = 'msg-label'; label.textContent = labelText;
+  const bubble = document.createElement('div'); bubble.className = 'bubble';
+  wrap.append(label, bubble); row.append(icon, wrap); return { row, bubble, label };
+}
+function addMessage(m, { animate = true, speak = false, truncated = false } = {}) {
+  const { row, bubble } = messageRow(m.role === 'user' ? 'user' : 'bot', (m.role === 'user' ? 'Ты' : 'Мио') + ' · ' + timeLabel(m.ts));
+  if (m.role === 'user') bubble.textContent = m.content; else renderRich(m.content, bubble);
+  if (truncated) { const n = document.createElement('span'); n.className = 'note'; n.textContent = 'Ответ обрезан лимитом длины — напиши «продолжай».'; bubble.appendChild(n); }
+  if (!animate) row.style.animation = 'none';
+  messagesEl.appendChild(row); scrollBottom(m.role === 'user' || !animate);
+  if (m.role === 'assistant' && speak && voiceToggle.checked) speakText(m.content);
+  return row;
+}
+function addWelcome() {
+  const { row, bubble } = messageRow('bot', 'Мио · приветствие', 'welcome'); row.dataset.welcome = '1';
+  bubble.innerHTML = '';
+  bubble.append(document.createTextNode('Мяу~ Привет! Я Мио, твой виртуальный кошкомальчик с фиолетовыми волосами и ушками. 💜\n\nМожешь написать мне что-нибудь или нажать на микрофон и сказать вслух. Попробуй сменить моё настроение, погладить меня или переодеть в гардеробе — ушки на месте, характер меняется! '));
+  const t = document.createElement('span'); t.className = 'inline-tag'; t.textContent = ':3'; bubble.appendChild(t);
+  messagesEl.appendChild(row);
+  if (!hasServer()) {
+    const o = document.createElement('div'); o.className = 'onboard'; o.dataset.welcome = '1';
+    o.innerHTML = '<b>Один шаг до настоящего ИИ.</b><br>Чтобы я отвечал, приложению нужен адрес твоего облачного сервера. Пока он не указан, переписка не работает.';
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Открыть настройки'; b.addEventListener('click', () => setTab('settings')); o.appendChild(b);
+    messagesEl.appendChild(o);
+  }
+}
+function renderChat() {
+  messagesEl.innerHTML = '';
+  if (!chat.length) addWelcome();
+  chat.forEach(m => addMessage(m, { animate: false }));
+  if (chat.length) scrollBottom(true); else messagesEl.scrollTop = 0;
+}
+let typingNode = null, typingLabel = null;
+function showTyping() {
+  removeTyping();
+  const { row, bubble, label } = messageRow('bot', 'Мио печатает…'); bubble.className = 'bubble typing';
+  for (let i = 0; i < 3; i++) bubble.appendChild(document.createElement('span'));
+  typingNode = row; typingLabel = label; messagesEl.appendChild(row); scrollBottom(true);
+}
+function removeTyping() { if (typingNode) { typingNode.remove(); typingNode = null; typingLabel = null; } }
+
+/* ====================== связь с сервером ====================== */
+class AppError extends Error { constructor(code, message, status, retryAfter) { super(message); this.code = code; this.status = status || 0; this.retryAfter = retryAfter || 0; } }
+function normalizeUrl(raw) {
+  let u = (raw || '').trim(); if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); return x.origin + x.pathname.replace(/\/+$/, ''); } catch (_) { return ''; }
+}
+const hasServer = () => !!normalizeUrl(settings.serverUrl);
+function authHeaders(extra) { const h = Object.assign({}, extra); if (settings.accessCode) h['X-Mio-Access-Code'] = settings.accessCode; return h; }
+function checkUrlAllowed(base) {
+  if (location.protocol === 'https:' && base.startsWith('http://')) throw new AppError('insecure', 'Приложение работает только с адресами https:// (бесплатный Render даёт https автоматически).');
+}
+async function callServer(history, mood, signal, onWake) {
+  const base = normalizeUrl(settings.serverUrl);
+  if (!base) throw new AppError('no_server', 'Сначала укажи адрес сервера в настройках.');
+  checkUrlAllowed(base);
+  if (navigator.onLine === false) throw new AppError('offline', 'Нет подключения к интернету.');
+  const started = Date.now(); let attempt = 0;
+  for (;;) {
+    attempt++; let resp;
+    try {
+      resp = await fetch(base + '/api/chat', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ messages: history, mood }), signal });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      if (attempt < 3 && Date.now() - started < 75000) { onWake && onWake(); await sleep(6000, signal); continue; }
+      throw new AppError('network', 'Не удалось связаться с сервером.');
+    }
+    let data = null; try { data = await resp.json(); } catch (_) {}
+    if (resp.ok && data && typeof data.reply === 'string') return data;
+    if (data && data.code) throw new AppError(data.code, data.error || 'Ошибка сервера.', resp.status, data.retry_after);
+    if ([502, 503, 504, 521, 522, 523, 524].includes(resp.status) && attempt < 4 && Date.now() - started < 85000) { onWake && onWake(); await sleep(7000, signal); continue; }
+    throw new AppError('http_' + resp.status, `Сервер ответил ошибкой ${resp.status}.`, resp.status);
+  }
+}
+function explain(err) {
+  const c = err.code || '';
+  const toSettings = ['no_server', 'insecure', 'access_required', 'access_invalid', 'too_many_auth_failures'];
+  let text = err.message || 'Неизвестная ошибка.';
+  if (c === 'network') text = 'Не удалось связаться с сервером. Что проверить:\n• есть ли интернет;\n• верен ли адрес сервера в настройках;\n• бесплатный сервер Render мог уснуть — подожди минуту и повтори.';
+  if (c === 'offline') text = 'Нет подключения к интернету. Включи Wi-Fi или мобильные данные и повтори.';
+  if (c.startsWith('http_5') || c === 'http_404') text += ' Проверь адрес сервера и что сервис на Render запущен (Live).';
+  if (err.retryAfter && (c === 'rate_limited' || c === 'busy' || c === 'provider_rate_limit')) text += ` Повтори через ~${err.retryAfter} с.`;
+  return { text, settings: toSettings.includes(c) };
+}
+function addErrorNote(err, retry) {
+  const { text, settings: needSettings } = explain(err);
+  const { row, bubble } = messageRow('bot', 'Система · не удалось получить ответ', 'sys'); bubble.classList.add('error');
+  bubble.appendChild(document.createTextNode(text));
+  const actions = document.createElement('div'); actions.className = 'err-actions';
+  if (retry) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '↻ Повторить'; b.addEventListener('click', () => { row.remove(); retry(); }); actions.appendChild(b); }
+  if (needSettings || err.code === 'network' || err.code === 'not_configured') { const s = document.createElement('button'); s.type = 'button'; s.textContent = '⚙️ Настройки'; s.addEventListener('click', () => setTab('settings')); actions.appendChild(s); }
+  bubble.appendChild(actions); messagesEl.appendChild(row); scrollBottom(true);
+}
+
+let isSending = false, abortCtl = null;
+function setSendingUi(on) {
+  isSending = on; sendBtn.classList.toggle('stop', on); sendBtn.textContent = on ? '■' : '➤'; sendBtn.title = on ? 'Остановить' : 'Отправить'; sendBtn.setAttribute('aria-label', on ? 'Остановить ответ' : 'Отправить сообщение');
+}
+async function sendMessage(textOverride, opts = {}) {
+  const text = (typeof textOverride === 'string' ? textOverride : input.value).trim();
+  if (isSending) { if (typeof textOverride !== 'string') { abortCtl && abortCtl.abort(); } return; }
+  if (!text) { showToast('Сначала напиши или продиктуй сообщение :3'); return; }
+  if (text.length > 8000) { showToast('Сообщение слишком длинное. Раздели его на несколько частей.'); return; }
+  if (!hasServer()) { setTab('chat'); const e = new AppError('no_server', 'Сначала укажи адрес сервера в настройках — без него Мио не сможет отвечать.'); addMessage(pushUser(text, opts), {}); addErrorNote(e, null); return; }
+  stopListeningIfNeeded();
+  addMessage(pushUser(text, opts));
+  input.value = ''; fitInput();
+  await requestReply();
+}
+function pushUser(text, opts) { const m = { role: 'user', content: text, ts: Date.now() }; chat.push(m); persistChat(); if (opts && opts.silent) m.silent = true; if (!$('#panelChat').classList.contains('active') && opts && opts.silent) showToast('Мио отвечает…', 1500); const w = $$('[data-welcome]', messagesEl); w.forEach(n => n.remove()); setMood(detectMood(text), true); return m; }
+async function requestReply() {
+  const limit = settings.historyLimit || 16;
+  const history = chat.slice(-limit).map(m => ({ role: m.role, content: m.content }));
+  showTyping(); setSendingUi(true); setStatus('wait', 'Мио думает…');
+  abortCtl = new AbortController();
+  const overall = setTimeout(() => abortCtl.abort(), 150000);
+  try {
+    const data = await callServer(history, currentMood, abortCtl.signal, () => { if (typingLabel) typingLabel.textContent = 'Сервер просыпается — это может занять до минуты…'; setStatus('wait', 'Сервер просыпается…'); });
+    const reply = data.reply.trim();
+    if (!reply) throw new AppError('empty', 'ИИ вернул пустой ответ. Попробуй ещё раз.');
+    const m = { role: 'assistant', content: reply, ts: Date.now() }; chat.push(m); persistChat();
+    setMood(detectMood(reply), true); removeTyping();
+    addMessage(m, { speak: true, truncated: !!data.truncated });
+    setStatus('ok', statusLabel(data.provider, data.model));
+  } catch (e) {
+    removeTyping();
+    if (e && e.name === 'AbortError') { addErrorNote(new AppError('aborted', 'Ответ остановлен или не дождался сервера.'), () => requestReply()); setStatus('off', hasServer() ? 'Остановлено' : 'Не настроено'); }
+    else { addErrorNote(e instanceof AppError ? e : new AppError('unknown', 'Неожиданная ошибка: ' + (e && e.message || '')), () => requestReply()); setStatus('err', 'Ошибка подключения'); showToast('Не удалось получить ответ от ИИ'); }
+  } finally {
+    clearTimeout(overall); abortCtl = null; setSendingUi(false);
+    if ($('#panelChat').classList.contains('active') && matchMedia('(pointer:fine)').matches) input.focus();
+  }
+}
+/* ====================== статус ====================== */
+const pill = $('#statusPill');
+function setStatus(state, text) { pill.dataset.s = state; $('#statusText').textContent = text; }
+const PROVIDER_NAMES = { openai: 'OpenAI', gemini: 'Gemini', claude: 'Claude', ollama: 'Ollama' };
+const statusLabel = (p, m) => 'Облако · ' + (PROVIDER_NAMES[p] || p || 'ИИ');
+pill.addEventListener('click', () => setTab('settings'));
+
+async function fetchStatus(signal) {
+  const base = normalizeUrl(settings.serverUrl); if (!base) throw new AppError('no_server', 'Адрес сервера не указан.'); checkUrlAllowed(base);
+  let resp; try { resp = await fetch(base + '/api/status', { headers: authHeaders(), signal }); } catch (e) { if (e && e.name === 'AbortError') throw e; throw new AppError('network', 'Сервер не ответил.'); }
+  let data = null; try { data = await resp.json(); } catch (_) {}
+  if (!resp.ok || !data) { if (data && data.code) throw new AppError(data.code, data.error, resp.status, data.retry_after); throw new AppError('http_' + resp.status, `Сервер ответил ошибкой ${resp.status}.`, resp.status); }
+  return data;
+}
+async function refreshStatusQuiet() {
+  if (!hasServer()) { setStatus('off', 'Не настроено'); $('#navSettings').classList.add('alert'); return; }
+  $('#navSettings').classList.remove('alert');
+  if (isSending) return;
+  setStatus('wait', 'Подключаюсь…');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 75000);
+  try {
+    const d = await fetchStatus(ctl.signal);
+    if (!d.configured) { setStatus('err', 'ИИ на сервере не настроен'); return; }
+    if (d.access_required && d.access !== 'ok') { setStatus('err', 'Нужен код доступа'); return; }
+    setStatus('ok', statusLabel(d.provider, d.model));
+  } catch (e) { setStatus('err', e.code === 'network' ? 'Сервер недоступен' : 'Ошибка подключения'); } finally { clearTimeout(t); }
+}
+
+/* ====================== настройки: экран ====================== */
+const setUrl = $('#setUrl'), setCode = $('#setCode'), setResult = $('#setResult');
+function loadSettingsUi() {
+  setUrl.value = settings.serverUrl; setCode.value = settings.accessCode;
+  $('#setVoice').checked = !!settings.voiceReply; voiceToggle.checked = !!settings.voiceReply;
+  $('#setAiReact').checked = !!settings.aiReactions; $('#setHaptics').checked = !!settings.haptics; $('#setHistory').value = String(settings.historyLimit);
+  $('#aboutText').textContent = `MIO.AI Companion · версия ${APP_VERSION}. Ответы генерирует ИИ-провайдер, выбранный на твоём сервере. Мио — виртуальный персонаж, а не человек. Данные чата хранятся на этом устройстве.`;
+}
+function showResult(text, ok) { setResult.hidden = false; setResult.className = 'result ' + (ok ? 'ok' : 'bad'); setResult.textContent = text; }
+function commitConnection() {
+  const url = normalizeUrl(setUrl.value);
+  if (setUrl.value.trim() && !url) { showResult('❌ Адрес выглядит неверно. Пример: https://mio-ai-server.onrender.com', false); return false; }
+  if (url.startsWith('http://') && location.protocol === 'https:') { showResult('❌ Нужен адрес с https:// — приложение не подключается по обычному http.', false); return false; }
+  settings.serverUrl = url; settings.accessCode = setCode.value.trim(); setUrl.value = url; saveSettings(); return true;
+}
+$('#setSave').addEventListener('click', () => { if (!commitConnection()) return; showResult(hasServer() ? '✅ Сохранено. Нажми «Проверить подключение».' : 'Адрес очищен.', true); refreshStatusQuiet(); });
+$('#setCheck').addEventListener('click', async (ev) => {
+  if (!commitConnection()) return; if (!hasServer()) { showResult('❌ Сначала впиши адрес сервера.', false); return; }
+  const btn = ev.currentTarget; btn.disabled = true; showResult('Проверяю… бесплатный сервер может просыпаться до минуты ⏳', true); setStatus('wait', 'Проверяю…');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 90000);
+  try {
+    const d = await fetchStatus(ctl.signal); const lines = ['✅ Сервер отвечает.'];
+    lines.push(d.provider ? `Провайдер: ${PROVIDER_NAMES[d.provider] || d.provider} · модель ${d.model}` : '⚠️ Провайдер не выбран.');
+    lines.push(d.configured ? 'Ключ ИИ на сервере: задан ✅' : '❌ ' + (d.problem || 'ИИ на сервере не настроен.'));
+    lines.push(!d.access_required ? 'Код доступа: не требуется' : d.access === 'ok' ? 'Код доступа: принят ✅' : d.access === 'invalid' ? '❌ Код доступа неверный' : '❌ Нужен код доступа — введи его выше');
+    showResult(lines.join('\n'), d.configured && (!d.access_required || d.access === 'ok'));
+    setStatus(d.configured && (!d.access_required || d.access === 'ok') ? 'ok' : 'err', d.configured ? statusLabel(d.provider, d.model) : 'ИИ не настроен');
+  } catch (e) { showResult('❌ ' + explain(e).text, false); setStatus('err', 'Ошибка подключения'); } finally { clearTimeout(t); btn.disabled = false; }
+});
+$('#setPing').addEventListener('click', async (ev) => {
+  if (!commitConnection()) return; if (!hasServer()) { showResult('❌ Сначала впиши адрес сервера.', false); return; }
+  const btn = ev.currentTarget; btn.disabled = true; showResult('Отправляю настоящий тестовый запрос ИИ (расходует 1 запрос)… ⏳', true);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 120000); const t0 = Date.now();
+  try {
+    const d = await callServer([{ role: 'user', content: 'Ответь одним коротким словом: «мяу».' }], 'neutral', ctl.signal, () => showResult('Сервер просыпается, жду… ⏳', true));
+    showResult(`✅ ИИ ответил за ${((Date.now() - t0) / 1000).toFixed(1)} с\nПровайдер: ${PROVIDER_NAMES[d.provider] || d.provider} · ${d.model}\nОтвет: ${d.reply.slice(0, 200)}`, true); setStatus('ok', statusLabel(d.provider, d.model));
+  } catch (e) { showResult('❌ ' + explain(e).text, false); } finally { clearTimeout(t); btn.disabled = false; }
+});
+$('#setVoice').addEventListener('change', (e) => { settings.voiceReply = e.target.checked; voiceToggle.checked = e.target.checked; saveSettings(); if (!e.target.checked) stopVoice(true); });
+voiceToggle.addEventListener('change', () => { settings.voiceReply = voiceToggle.checked; $('#setVoice').checked = voiceToggle.checked; saveSettings(); if (voiceToggle.checked) showToast('Озвучивание включено. Следующий ответ прозвучит вслух.'); else { stopVoice(true); showToast('Озвучивание выключено.'); } });
+$('#setAiReact').addEventListener('change', (e) => { settings.aiReactions = e.target.checked; saveSettings(); });
+$('#setHaptics').addEventListener('change', (e) => { settings.haptics = e.target.checked; saveSettings(); });
+$('#setHistory').addEventListener('change', (e) => { settings.historyLimit = +e.target.value; saveSettings(); });
+async function clearChat() { if (isSending) { abortCtl && abortCtl.abort(); } chat = []; persistChat(); removeTyping(); stopVoice(true); renderChat(); setMood('neutral', true); }
+$('#resetBtn').addEventListener('click', async () => { if (await confirmDialog('Очистить всю переписку с Мио?', 'Очистить')) { await clearChat(); showToast('Чат чистый! Мяу~'); setTab('chat'); } });
+$('#setClearChat').addEventListener('click', async () => { if (await confirmDialog('Очистить всю переписку с Мио?', 'Очистить')) { await clearChat(); showToast('Переписка очищена.'); } });
+$('#setResetAll').addEventListener('click', async () => {
+  if (!(await confirmDialog('Сбросить ВСЁ: переписку, настройки, образ и сохранённые образы?', 'Сбросить всё'))) return;
+  ['settings', 'chat', 'look', 'looks', 'stats', 'mood'].forEach(k => store.remove(k));
+  settings = Object.assign({}, DEFAULT_SETTINGS); if (window.MIO_DEFAULTS && window.MIO_DEFAULTS.serverUrl) settings.serverUrl = window.MIO_DEFAULTS.serverUrl;
+  look = EMPTY_LOOK(); looks = []; stats = { pets: 0, hugs: 0 }; chat = [];
+  loadSettingsUi(); applyLook(false); renderSavedLooks(); renderStats(); renderChat(); setMood('neutral', true); setResult.hidden = true; refreshStatusQuiet(); showToast('Всё сброшено.');
+});
+
+/* ====================== голос ====================== */
+const Cap = window.Capacitor; const nativePlugin = (n) => (Cap && Cap.Plugins && Cap.Plugins[n]) || null;
+const wave = $('#wave'); let speakingTimer = null;
+function setTalking(on) {
+  $$('[data-stage]').forEach(st => st.classList.toggle('talking', on)); wave.classList.toggle('active', on);
+  if (speakingTimer) { clearTimeout(speakingTimer); speakingTimer = null; } if (on) speakingTimer = setTimeout(() => setTalking(false), 60000);
+}
+function cleanForSpeech(text) { return text.replace(/```[\s\S]*?```/g, ' (пример кода пропущен) ').replace(/\*[^*]+\*/g, '').replace(/[`*_#]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}💜✨]/gu, '').replace(/\s+/g, ' ').trim(); }
+async function speakText(text) {
+  const clean = cleanForSpeech(text); if (!clean) return;
+  const tts = nativePlugin('TextToSpeech');
+  if (tts) { try { setTalking(true); await tts.stop().catch(() => {}); await tts.speak({ text: clean.slice(0, 3500), lang: 'ru-RU', rate: 1.0, pitch: 1.15, volume: 1.0, category: 'ambient', queueStrategy: 0 }); } catch (e) { showToast('Не удалось озвучить ответ на этом устройстве.'); } finally { setTalking(false); } return; }
+  if (!('speechSynthesis' in window)) { showToast('На этом устройстве нет озвучивания.'); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(clean.slice(0, 3500)); u.lang = 'ru-RU'; u.rate = 1.02; u.pitch = 1.15; u.volume = 1;
+  const voices = window.speechSynthesis.getVoices(); const ru = voices.find(v => /^ru(-|_)/i.test(v.lang)) || voices.find(v => /russian|русск/i.test(v.name)); if (ru) u.voice = ru;
+  u.onstart = () => setTalking(true); u.onend = () => setTalking(false); u.onerror = () => setTalking(false); window.speechSynthesis.speak(u);
+}
+function stopVoice(quiet) {
+  const tts = nativePlugin('TextToSpeech'); if (tts) { try { tts.stop(); } catch (_) {} }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel(); setTalking(false); if (!quiet) showToast('Озвучивание остановлено.');
+}
+let listening = false, webRec = null, nativeListeners = [];
+function setListeningUi(on) { listening = on; micBtn.classList.toggle('listening', on); micBtn.textContent = on ? '●' : '🎙'; micStatus.textContent = on ? 'Слушаю… говори сейчас' : 'Мио слушает глазами ✨'; if (on) setMood('curious', true); }
+async function startNativeListening(sr) {
+  try {
+    const perm = await sr.requestPermissions(); if (perm && perm.speechRecognition && perm.speechRecognition !== 'granted') { showToast('Разреши доступ к микрофону в настройках телефона.'); return; }
+    const av = sr.available ? await sr.available() : { available: true }; if (av && av.available === false) { showToast('На этом телефоне нет службы распознавания речи.'); return; }
+    await sr.removeAllListeners().catch(() => {});
+    const h1 = await sr.addListener('partialResults', (d) => { const t = d && d.matches && d.matches[0]; if (t) { input.value = t; fitInput(); } });
+    const h2 = sr.addListener ? await sr.addListener('listeningState', (d) => { if (d && d.status === 'stopped') finishNativeListening(sr); }).catch(() => null) : null;
+    nativeListeners = [h1, h2].filter(Boolean); setListeningUi(true);
+    const res = await sr.start({ language: 'ru-RU', maxResults: 1, partialResults: true, popup: false });
+    if (res && res.matches && res.matches[0]) { input.value = res.matches[0]; fitInput(); finishNativeListening(sr); }
+  } catch (e) { setListeningUi(false); showToast('Голосовой ввод не запустился: ' + (e && e.message ? e.message : 'ошибка')); }
+}
+function finishNativeListening(sr) { if (!listening) return; setListeningUi(false); try { sr.stop(); } catch (_) {} nativeListeners.forEach(h => { try { h.remove(); } catch (_) {} }); nativeListeners = []; if (input.value.trim()) sendMessage(); }
+function setupWebRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showToast('Голосовой ввод не поддерживается на этом устройстве.'); micStatus.textContent = 'Голосовой ввод недоступен'; return null; }
+  const rec = new SR(); rec.lang = 'ru-RU'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  rec.onstart = () => setListeningUi(true);
+  rec.onresult = (ev) => { let fin = '', interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += t; else interim += t; } if (interim) { input.value = interim; fitInput(); } if (fin.trim()) { input.value = fin.trim(); fitInput(); sendMessage(); } };
+  rec.onerror = (ev) => { const errs = { 'not-allowed': 'Разреши доступ к микрофону в настройках.', 'no-speech': 'Речь не распознана — попробуй ещё раз.', 'audio-capture': 'Не удалось найти микрофон.', 'network': 'Распознавание речи недоступно из-за сетевой ошибки.' }; showToast(errs[ev.error] || 'Не удалось распознать речь: ' + ev.error); };
+  rec.onend = () => setListeningUi(false); return rec;
+}
+function stopListeningIfNeeded() { if (!listening) return; const sr = nativePlugin('SpeechRecognition'); if (sr) finishNativeListeningSilently(sr); else if (webRec) { try { webRec.stop(); } catch (_) {} } }
+function finishNativeListeningSilently(sr) { setListeningUi(false); try { sr.stop(); } catch (_) {} }
+micBtn.addEventListener('click', () => {
+  const sr = nativePlugin('SpeechRecognition');
+  if (listening) { if (sr) finishNativeListening(sr); else if (webRec) webRec.stop(); return; }
+  if (sr) { startNativeListening(sr); return; }
+  if (!webRec) webRec = setupWebRecognition(); if (!webRec) return;
+  try { webRec.start(); } catch (_) { showToast('Микрофон уже запускается. Попробуй ещё раз через секунду.'); }
+});
+$('#stopVoiceBtn').addEventListener('click', () => stopVoice(false));
+if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+/* ====================== ввод, клавиатура, вкладки ====================== */
+function fitInput() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; }
+input.addEventListener('input', fitInput);
+const coarse = matchMedia('(pointer:coarse)').matches;
+$('#hintLeft').textContent = coarse ? 'Enter — новая строка · ➤ — отправить' : 'Enter — отправить · Shift+Enter — новая строка';
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !coarse) { e.preventDefault(); sendMessage(); } });
+sendBtn.addEventListener('click', () => sendMessage());
+$$('.quick-btn').forEach(b => b.addEventListener('click', () => sendMessage(b.dataset.prompt)));
+$$('.mood-btn').forEach(b => b.addEventListener('click', () => setMood(b.dataset.mood)));
+input.addEventListener('focus', () => { setTimeout(() => { scrollBottom(true); }, 280); });
+
+let tab = 'chat';
+const isWide = () => matchMedia('(min-width:900px)').matches;
+function setTab(name) {
+  if (isWide() && name === 'mio') name = 'chat';
+  tab = name;
+  $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel' + name[0].toUpperCase() + name.slice(1)));
+  $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  if (name === 'chat') setTimeout(() => scrollBottom(true), 30);
+}
+$$('.nav-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+matchMedia('(min-width:900px)').addEventListener && matchMedia('(min-width:900px)').addEventListener('change', () => setTab(tab));
+
+/* высота под клавиатуру: если WebView не сжимается сам, подгоняем по visualViewport */
+const shell = $('#shell');
+function syncViewport() {
+  const vv = window.visualViewport; if (!vv) return;
+  const hidden = window.innerHeight - vv.height;
+  if (hidden > 80) { shell.style.setProperty('--app-h', vv.height + 'px'); }
+  else shell.style.removeProperty('--app-h');
+  const kb = (screen.height && vv.height < Math.min(window.innerHeight, screen.height) * 0.75);
+  shell.classList.toggle('kb-open', !!kb && document.activeElement && /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName));
+  if (kb) { const a = document.activeElement; if (a === input) scrollBottom(true); else if (a && a.scrollIntoView) setTimeout(() => a.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); }
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', syncViewport); visualViewport.addEventListener('scroll', syncViewport); }
+window.addEventListener('resize', syncViewport);
+document.addEventListener('focusout', () => setTimeout(syncViewport, 150));
+
+/* ====================== запуск ====================== */
+buildPresets(); buildColorGroups(); buildSlots(); renderSavedLooks(); applyLook(false);
+loadSettingsUi(); renderStats(); setMood(currentMood, true); renderChat();
+setStatus('off', 'Не настроено'); refreshStatusQuiet();
+if (!hasServer()) setTab('chat');
+})();
+</script>
+</body>
+</html>

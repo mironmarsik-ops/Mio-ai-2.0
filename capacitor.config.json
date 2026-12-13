@@ -1,0 +1,17 @@
+{
+  "appId": "app.mioai.companion",
+  "appName": "MIO.AI",
+  "webDir": "www",
+  "backgroundColor": "#100d1c",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

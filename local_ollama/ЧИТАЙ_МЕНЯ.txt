@@ -1,0 +1,14 @@
+ЭТО СТАРЫЙ ЛОКАЛЬНЫЙ ВАРИАНТ (Ollama на ПК) — ОН СОХРАНЁН БЕЗ ИЗМЕНЕНИЙ.
+
+Здесь лежат исходные файлы вашего архива: server.py, start_mio.bat, requirements.txt,
+README.txt и mio_catboy_ai_live.html. Они работают как раньше (инструкция — в README.txt).
+Новое приложение для Android и облачный сервер находятся в каталогах www/ и server/ уровнем выше
+и от этой папки не зависят.
+
+Если хочется на ПК пользоваться НОВЫМ интерфейсом с локальной Ollama:
+  1) cd server
+  2) python -m venv .venv  &&  .venv\Scripts\pip install -r requirements.txt     (Windows)
+  3) задай переменные:  AI_PROVIDER=ollama   (и при желании OLLAMA_MODEL=qwen3:4b)
+  4) python server.py     — сервер на http://127.0.0.1:8000
+  5) в другом окне: cd www  &&  python -m http.server 8765, открой http://localhost:8765
+     и в «Настройки» укажи адрес сервера http://localhost:8000

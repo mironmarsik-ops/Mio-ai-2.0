@@ -1,0 +1,16 @@
+# секреты — никогда в Git
+.env
+*.env
+server/.env
+*.keystore
+*.jks
+local.properties
+
+# зависимости и сборка
+node_modules/
+android/
+*.apk
+*.aab
+__pycache__/
+.venv/
+.DS_Store
